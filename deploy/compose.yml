@@ -12,7 +12,7 @@
 
 services:
   pigeonbox:
-    image: ghcr.io/pigeonbox/server:${PB_IMAGE_TAG:-7.6.0}
+    image: ghcr.io/pigeonbox/server:${PB_IMAGE_TAG:-7.7.0}
     container_name: pigeonbox-server
     # 全能力降权(hub#362):与 K8s 面 drop: ALL 对齐;端口 >1024 无需
     # NET_BIND_SERVICE,镜像无 ping/原始套接字需求
@@ -34,6 +34,9 @@ services:
       - PB_SETUP_TOKEN=${PB_SETUP_TOKEN:-}
       # 对外完整地址(生成分享链接用; 有域名/HTTPS 反代时在 .env 填)
       - PB_SERVER_BASE_URL=${PB_SERVER_BASE_URL:-}
+      # 二级路径部署前缀(如 /filecodebox,空=根路径): 与 frontend 的
+      # PB_BASE_PATH 同源, 由 .env 的 PB_BASE_PATH 一处配置两端
+      - PB_SERVER_BASE_PATH=${PB_BASE_PATH:-}
       # NAS 场景默认关闭开放注册(管理员建号), 与 fnos 适配层同款
       - PB_USER_ALLOW_REGISTRATION=${PB_USER_ALLOW_REGISTRATION:-false}
       # 套反代/HTTPS 网关时填容器网段 CIDR, 否则限流按代理 IP 计数
@@ -85,7 +88,7 @@ services:
         max-file: "3"
 
   frontend:
-    image: ghcr.io/pigeonbox/frontend:${PB_IMAGE_TAG:-7.6.0}
+    image: ghcr.io/pigeonbox/frontend:${PB_IMAGE_TAG:-7.7.0}
     container_name: pigeonbox-frontend
     # 全能力降权(hub#362,同 pigeonbox 服务)
     cap_drop: [ALL]
@@ -94,6 +97,8 @@ services:
     environment:
       - BACKEND_HOST=pigeonbox
       - BACKEND_PORT=12345
+      # 二级路径部署前缀(空=根路径): 与后端 PB_SERVER_BASE_PATH 同源
+      - PB_BASE_PATH=${PB_BASE_PATH:-}
       # nginx 反代体积上限——**物理防线,不是业务上限**。
       # 业务上限(单文件最大体积)在服务端:管理后台「上传设置」upload_ex.max_file_size,
       # presign init 阶段即拒超限文件(错误码 10010),不浪费任何流量。
