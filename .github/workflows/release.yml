@@ -48,14 +48,18 @@ jobs:
           #   要打的**版本**仍由 `inputs.version || github.ref_name` 决定（见下方断言）。
           ref: ${{ github.ref_name }}
       - name: 版本一致性断言(VERSION 与 tag 对齐——错 tag/错内容拒发)
+        env:
+          REL_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          VER=${{ inputs.version || github.ref_name }}
+          VER="$REL_TAG"
           if [ -f VERSION ]; then
             [ "$(cat VERSION)" = "${VER#v}" ] || { echo "::error::VERSION=$(cat VERSION) ≠ tag $VER——发版走 hub 列车 bump,勿手改 VERSION/tag 错位"; exit 1; }
           fi
       - name: 组装部署包 zip(tag v0.1.0 → 0.1.0)
+        env:
+          REL_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          VER="${{ inputs.version || github.ref_name }}"
+          VER="$REL_TAG"
           ./scripts/build-zip.sh "${VER#v}"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -110,8 +114,9 @@ jobs:
           UPK_NAMESPACE: pigeonbox
           # 镜像尚未发布时的等待预算（分钟）。要给足多架构 push 的时间。
           UPK_IMAGE_WAIT_MINUTES: "40"
+          REL_TAG: ${{ inputs.version || github.ref_name }}
         run: |
-          VER="${{ inputs.version || github.ref_name }}"
+          VER="$REL_TAG"
           ./scripts/build-upk.sh "${VER#v}"
       # ── 官方 ugcli 打包：出**真正的 .upk**（2026-11-02 新增）────────────
       # issue #100 里「待 Linux 打包机」的前提**不成立**：
@@ -236,7 +241,7 @@ jobs:
           gh release edit "${TAG}" --repo pigeonbox/pigeonbox --latest=false || true
           echo "已回挂到 pigeonbox/pigeonbox Releases"
 
-      - name: 回调 hub 列车编排器(唤醒 advance 核对完成度;回调丢失由 hub 15 分钟 sweep 兜底,不阻断发布)
+      - name: 回调 hub 列车编排器(唤醒 advance 核对完成度;回调丢失由 hub 定时 sweep 兜底[约每 2~4 小时],不阻断发布)
         env:
           CB_TOKEN: ${{ secrets.PB_BOT_TOKEN }}
           TAG: ugreen-${{ inputs.version || github.ref_name }}

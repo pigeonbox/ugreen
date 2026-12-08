@@ -11,7 +11,7 @@ PigeonBox（文件快递柜，匿名口令分享文本/文件）的 **绿联 NAS
 - JWT 密钥首启自动生成并持久化到数据目录，重启/升级不丢
 - 开机自启：编排内已置 `restart: unless-stopped`，随 Docker 套件拉起
 - 默认关闭开放注册（NAS 场景，管理员建号）
-- 设备直传：server 镜像自 1.21.0 起随包 p2pc，compose 部署即具设备直传能力；admin「系统配置→P2P」分区热启停联邦与设备直传
+- 设备直传：server 镜像自 3.0.0 起不再随包 `p2pc`，compose 形态不含内置设备直传（设备间直传请使用独立应用 [PigeonBeam](https://github.com/pigeonbox/p2p)；联邦路由可在管理台「系统配置→P2P」热启停）
 
 > 系统要求：UGOS Pro（DXP4800/DXP6800/DXP8800 等），Docker 应用可用。
 > 绿联官方暂无免审的第三方包格式：UPK（应用中心包）需开发者授权 sideload / 邮件送审上架，
