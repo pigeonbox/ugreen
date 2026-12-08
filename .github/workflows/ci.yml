@@ -11,6 +11,7 @@ permissions:
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: compose 模板校验(原版 + ghcr 加速版 + UPK 内嵌版)
@@ -76,6 +77,9 @@ jobs:
         # 一律 gh api 实时读(raw CDN ~5min 缓存=幽灵模板)。push 事件 head_ref 空→main。
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HEAD_REF: ${{ github.head_ref }}
+          REF_FULL: ${{ github.ref }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
           REF=main
           # 分支名来源**两种事件都要覆盖**（2026-10-24 实录，3.3.23 列车卡死实录）：
@@ -84,9 +88,9 @@ jobs:
           # 此前只认 head_ref ⇒ push 事件（列车分支推送时触发）恒取 main ⇒ 期望侧读
           # **上一车**的 hub 模板，而实际侧读**本车**已物化的内容 ⇒ **必假漂移**
           # ⇒ 三个 NAS 物化 PR 全红 ⇒ auto-merge 被阻断 ⇒ 整条列车卡在 draft。
-          case "${{ github.head_ref }}" in train/*) REF="${{ github.head_ref }}";; esac
+          case "$HEAD_REF" in train/*) REF="$HEAD_REF";; esac
           if [ "$REF" = main ]; then
-            case "${{ github.ref }}" in refs/heads/train/*) REF="${{ github.ref_name }}";; esac
+            case "$REF_FULL" in refs/heads/train/*) REF="$REF_NAME";; esac
           fi
           # 期望侧再定位一次：**按本仓 VERSION 找 hub 的同名 tag / 列车分支**。
           # 2026-10-26 实录（4.0.2 列车）：上面的 head_ref/ref_name 只在「列车分支」
@@ -144,6 +148,7 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: 组装部署包 zip(CI 版本 0.0.0)
